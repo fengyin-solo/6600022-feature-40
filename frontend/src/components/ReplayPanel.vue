@@ -4,7 +4,9 @@
 
     <div v-if="store.status !== 'replaying'">
       <p v-if="store.gameRecords.length === 0" class="text-gray-500 text-sm">暂无棋谱记录</p>
-      <div v-else class="space-y-2 max-h-64 overflow-y-auto">
+      <template v-else>
+        <p v-if="store.status === 'playing'" class="text-yellow-400/80 text-xs mb-2">提示：对弈中进入回放会临时暂停，退出后继续当前对局</p>
+        <div class="space-y-2 max-h-64 overflow-y-auto">
         <div
           v-for="record in store.gameRecords"
           :key="record.id"
@@ -22,7 +24,8 @@
           </div>
           <div class="text-xs text-gray-500 mt-1">共 {{ record.moves.length }} 手</div>
         </div>
-      </div>
+        </div>
+      </template>
     </div>
 
     <div v-else>

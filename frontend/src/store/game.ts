@@ -207,11 +207,26 @@ export const useGameStore = defineStore('game', () => {
   const replayBoard = ref<BoardState>(createEmptyBoard());
   const isReplayPlaying = ref(false);
   const replaySpeed = ref(1000);
+  const previousStatus = ref<GameStatus>('idle');
 
   const currentMoveCount = computed(() => moves.value.length);
   const isGameOver = computed(() => status.value === 'finished');
 
+  function clearReplayTimer() {
+    if (replayTimer) {
+      clearInterval(replayTimer);
+      replayTimer = null;
+    }
+  }
+
   function startGame() {
+    clearReplayTimer();
+    isReplayPlaying.value = false;
+    replayMoves.value = [];
+    replayIndex.value = 0;
+    replayBoard.value = createEmptyBoard();
+    previousStatus.value = 'idle';
+
     board.value = createEmptyBoard();
     currentPlayer.value = BLACK;
     moves.value = [];
@@ -273,11 +288,15 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function startReplay(record: GameRecord) {
+    clearReplayTimer();
+    isReplayPlaying.value = false;
+    isAiThinking.value = false;
+    previousStatus.value = status.value;
+
     replayMoves.value = [...record.moves];
     replayIndex.value = 0;
     replayBoard.value = createEmptyBoard();
     status.value = 'replaying';
-    isReplayPlaying.value = false;
   }
 
   function replayStepForward() {
@@ -311,32 +330,31 @@ export const useGameStore = defineStore('game', () => {
   let replayTimer: ReturnType<typeof setInterval> | null = null;
 
   function toggleReplayPlay() {
-    isReplayPlaying.value = !isReplayPlaying.value;
     if (isReplayPlaying.value) {
+      isReplayPlaying.value = false;
+      clearReplayTimer();
+    } else {
+      if (replayIndex.value >= replayMoves.value.length) return;
+      isReplayPlaying.value = true;
       replayTimer = setInterval(() => {
         if (replayIndex.value >= replayMoves.value.length) {
           isReplayPlaying.value = false;
-          if (replayTimer) clearInterval(replayTimer);
-          replayTimer = null;
+          clearReplayTimer();
           return;
         }
         replayStepForward();
       }, replaySpeed.value);
-    } else {
-      if (replayTimer) clearInterval(replayTimer);
-      replayTimer = null;
     }
   }
 
   function setReplaySpeed(ms: number) {
     replaySpeed.value = ms;
     if (isReplayPlaying.value) {
-      if (replayTimer) clearInterval(replayTimer);
+      clearReplayTimer();
       replayTimer = setInterval(() => {
         if (replayIndex.value >= replayMoves.value.length) {
           isReplayPlaying.value = false;
-          if (replayTimer) clearInterval(replayTimer);
-          replayTimer = null;
+          clearReplayTimer();
           return;
         }
         replayStepForward();
@@ -345,10 +363,9 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function stopReplay() {
+    clearReplayTimer();
     isReplayPlaying.value = false;
-    if (replayTimer) clearInterval(replayTimer);
-    replayTimer = null;
-    status.value = 'idle';
+    status.value = previousStatus.value;
   }
 
   function checkWin(row: number, col: number): boolean {
@@ -357,7 +374,7 @@ export const useGameStore = defineStore('game', () => {
 
   return {
     board, currentPlayer, moves, status, winner, gameRecords, aiConfig, isAiThinking,
-    replayMoves, replayIndex, replayBoard, isReplayPlaying, replaySpeed,
+    replayMoves, replayIndex, replayBoard, isReplayPlaying, replaySpeed, previousStatus,
     currentMoveCount, isGameOver,
     startGame, placeStone, aiMove, saveRecord,
     startReplay, replayStepForward, replayStepBack, replayGoToStart, replayGoToEnd,

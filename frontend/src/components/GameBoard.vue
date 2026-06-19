@@ -4,7 +4,8 @@
       ref="canvasRef"
       :width="canvasSize"
       :height="canvasSize"
-      class="cursor-pointer rounded-lg shadow-2xl"
+      class="rounded-lg shadow-2xl"
+      :class="store.status === 'playing' ? 'cursor-pointer' : 'cursor-not-allowed'"
       @click="handleClick"
     />
   </div>

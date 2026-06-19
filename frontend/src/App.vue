@@ -23,18 +23,26 @@
                 {{ statusText }}
               </span>
             </div>
-            <div class="flex justify-between">
-              <span class="text-gray-400">当前回合</span>
-              <span class="flex items-center gap-1">
-                <span class="inline-block w-3 h-3 rounded-full" :class="store.currentPlayer === 1 ? 'bg-gray-800 border border-gray-600' : 'bg-white'"></span>
-                {{ store.currentPlayer === 1 ? '黑棋' : '白棋' }}
-              </span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-400">手数</span>
-              <span class="text-white">{{ store.currentMoveCount }}</span>
-            </div>
-            <div v-if="store.winner !== null" class="flex justify-between">
+            <template v-if="store.status !== 'replaying'">
+              <div class="flex justify-between">
+                <span class="text-gray-400">当前回合</span>
+                <span class="flex items-center gap-1">
+                  <span class="inline-block w-3 h-3 rounded-full" :class="store.currentPlayer === 1 ? 'bg-gray-800 border border-gray-600' : 'bg-white'"></span>
+                  {{ store.currentPlayer === 1 ? '黑棋' : '白棋' }}
+                </span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">手数</span>
+                <span class="text-white">{{ store.currentMoveCount }}</span>
+              </div>
+            </template>
+            <template v-else>
+              <div class="flex justify-between">
+                <span class="text-gray-400">回放手数</span>
+                <span class="text-white">{{ store.replayIndex }} / {{ store.replayMoves.length }}</span>
+              </div>
+            </template>
+            <div v-if="store.winner !== null && store.status !== 'replaying'" class="flex justify-between">
               <span class="text-gray-400">结果</span>
               <span class="font-bold" :class="store.winner === 1 ? 'text-gray-300' : store.winner === 2 ? 'text-white' : 'text-yellow-400'">
                 {{ store.winner === 1 ? '黑棋胜' : store.winner === 2 ? '白棋胜' : '平局' }}
@@ -44,16 +52,24 @@
 
           <div class="mt-4 flex gap-2">
             <button
+              v-if="store.status !== 'replaying'"
               @click="store.startGame()"
               class="flex-1 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg transition-colors text-sm font-medium"
             >
               {{ store.status === 'playing' ? '重新开始' : '开始游戏' }}
             </button>
+            <button
+              v-else
+              disabled
+              class="flex-1 py-2 bg-gray-700 text-gray-400 rounded-lg text-sm font-medium cursor-not-allowed"
+            >
+              回放中，请先退出回放
+            </button>
           </div>
         </div>
 
         <!-- AI Settings -->
-        <div class="bg-gray-900 rounded-xl p-4 border border-gray-700">
+        <div class="bg-gray-900 rounded-xl p-4 border border-gray-700" :class="{ 'opacity-50 pointer-events-none': store.status === 'replaying' }">
           <h3 class="text-lg font-bold text-green-400 mb-3">AI 设置</h3>
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -101,7 +117,7 @@
                 <span>4 (强)</span>
               </div>
             </div>
-            <div v-if="store.isAiThinking" class="flex items-center gap-2 text-yellow-400 text-sm">
+            <div v-if="store.isAiThinking && store.status !== 'replaying'" class="flex items-center gap-2 text-yellow-400 text-sm">
               <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
               AI 思考中...
             </div>
